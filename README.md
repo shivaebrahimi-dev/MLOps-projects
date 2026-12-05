@@ -8,6 +8,7 @@ Assignments for the course *MLOps for Predictive Modeling* (McGill University).
 | [zeroshot-textclassification-mlops](zeroshot-textclassification-mlops/) | Classify text into labels chosen at request time, without training a model: Hugging Face zero-shot models, Streamlit admin and classification pages, and JSON results stored in MinIO, built spec-first with Spec Kit |
 | [evaluation-metrics](evaluation-metrics/) | Presentation (PowerPoint and PDF): evaluation metrics across statistical ML, deep learning, generative AI, software engineering and DevOps/MLOps, including automated vs human vs LLM-as-a-Judge evaluation |
 | [agentic-rag-mlops](agentic-rag-mlops/) | Agentic RAG knowledge assistant: upload .txt/.md/.pdf files and get cited answers from a two-agent CrewAI crew with a hallucination guardrail, ChromaDB retrieval, Langfuse tracing, a Streamlit UI, an evaluation dataset, and a user-invoked evaluation-report skill, built spec-first with Spec Kit |
+| [langfuse-mlops-review](langfuse-mlops-review/) | Mini-project report: a practical MLOps review of Langfuse (LLM tracing, evaluation and prompt management), with a worked example from the agentic RAG project and a comparison with LangSmith |
 
 Each project is self-contained. Open its folder and follow its README; for example:
 

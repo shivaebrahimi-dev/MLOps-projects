@@ -33,21 +33,11 @@ Langfuse does not train, orchestrate or serve models. It complements MLflow, Air
 
 ```mermaid
 flowchart LR
-    subgraph App["LLM application"]
-        code["App code: RAG, agents, tools"]
-        sdk["Langfuse SDK and integrations"]
-        code --> sdk
-    end
-    subgraph LF["Langfuse server: Cloud or self-hosted"]
-        api["Ingestion API"]
-        store[("PostgreSQL, ClickHouse, object storage")]
-        ui["Web UI and public API"]
-        api --> store --> ui
-    end
-    sdk -- "traces, async" --> api
-    ui -- "versioned prompts" --> code
-    ui --> eval["Evaluations: LLM-as-a-judge, annotation, user feedback"]
-    eval -- "scores" --> store
+    app["LLM application<br/>with Langfuse SDK"] -- "traces, async" --> server["Langfuse server<br/>Cloud or self-hosted"]
+    server --> ui["Web UI and API:<br/>traces, dashboards"]
+    ui --> evals["Evaluations: LLM-as-a-judge,<br/>annotation, user feedback"]
+    evals -- "scores" --> server
+    server -- "versioned prompts" --> app
 ```
 
 **Data model.** A *trace* is one request. It contains nested *observations*: spans for steps, *generations* for model calls (model, tokens, cost), and types such as agent, tool, retriever and guardrail. *Sessions* group traces (a conversation or an evaluation run), and *scores* attach quality judgements.
