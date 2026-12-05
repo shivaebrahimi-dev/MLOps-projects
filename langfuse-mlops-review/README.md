@@ -1,7 +1,5 @@
 # Langfuse: A Practical MLOps Review
 
-**Date:** December 5, 2026
-
 ## 1. Executive summary
 
 Langfuse is an open-source (MIT-licensed) LLM engineering platform for observing, evaluating and improving
