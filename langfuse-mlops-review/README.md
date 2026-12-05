@@ -113,16 +113,62 @@ def answer(question: str, session_id: str):
 
 ## 5. Practical example
 
-<!-- TODO: agentic RAG use case from Homework 4; comparison with LangSmith (LangChain's platform). -->
+**Use case: choosing a configuration for an agentic RAG assistant.** In Homework 4 I built a knowledge assistant that answers questions from uploaded documents with citations. Every question became a Langfuse trace, and each evaluation run over an 8-question test set was grouped as one Langfuse session, so quality metrics from my evaluation script could be read next to the latency, tokens and cost that Langfuse recorded. I compared four configurations:
+
+| Run (8 questions) | Model | Top-k | Status accuracy | Citation correctness | Median latency | Cost per run |
+|---|---|---|---|---|---|---|
+| Baseline | gpt-4o-mini | 4 | 0.88 | 0.71 | 3.96 s | $0.0021 |
+| Larger model | gpt-4.1 | 4 | 1.00 | 0.76 | 3.01 s | $0.0392 |
+| Mid-size model | gpt-4.1-mini | 4 | 1.00 | 0.76 | 3.47 s | $0.0079 |
+| More context | gpt-4o-mini | 6 | 1.00 | 0.88 | 4.06 s | $0.0032 |
+
+Retrieving six chunks instead of four with the small model gave the best citation correctness at about one twelfth of the cost of gpt-4.1, for about 0.1 s more latency, so I made `TOP_K=6` the default. The traces made such changes easy to inspect: for example, one multi-part question came back only `partial` with four chunks and fully answered with six, and its trace shows exactly which chunks the agents saw in each run. With only 8 questions the numbers are indicative, but the decision was based on evidence rather than guesswork.
+
+**Comparison with LangSmith.** LangSmith is the observability and evaluation platform made by the company behind LangChain, and Langfuse's closest competitor. Feature sets are now similar; the main differences are licence, hosting and framework focus:
+
+| | Langfuse | LangSmith |
+|---|---|---|
+| Licence | Open source (MIT core) | Proprietary platform; open-source client SDKs |
+| Self-hosting | Free, with Docker Compose or Kubernetes | Enterprise plan only |
+| Framework focus | Framework-agnostic (OpenTelemetry) | Deepest with LangChain and LangGraph; other code via SDK or OpenTelemetry |
+| Core features | Tracing, datasets, experiments, LLM-as-a-judge, annotation, prompt management, playground | Same core set, plus tight links to LangGraph development and deployment tools |
+| Pricing (cloud) | Free tier, then usage-based plans | Developer $0 (1 seat), Plus $39 per seat per month, Enterprise custom |
+
+**How each connects to a LangChain app.** LangSmith is built into LangChain, so tracing is switched on with environment variables and no code changes. Langfuse needs one callback handler passed to the chain or LangGraph graph:
+
+```bash
+# LangSmith: LangChain traces every run automatically
+export LANGSMITH_TRACING=true
+export LANGSMITH_API_KEY=<key>
+```
+
+```python
+# Langfuse: keys come from LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY / LANGFUSE_BASE_URL
+from langfuse.langchain import CallbackHandler
+answer = chain.invoke({"question": q}, config={"callbacks": [CallbackHandler()]})
+```
+
+Both then show the same kind of nested trace of chain steps, retriever calls and model calls. The decision is therefore mostly organisational: a team fully committed to LangChain and LangGraph that is comfortable with a SaaS product gets the smoothest experience from LangSmith. A team that mixes frameworks (my Homework 4 used CrewAI, not LangChain), must keep data on its own servers, or wants to avoid per-seat pricing is better served by Langfuse.
 
 ## 6. Conclusion
 
-<!-- TODO: when to recommend it and when not. -->
+I would recommend Langfuse to any team that runs LLM features beyond a prototype, such as RAG systems, agents or chatbots, and needs to explain why an answer was wrong, what it cost and whether a change improved quality. It is especially strong when data must stay on the team's own infrastructure, when several frameworks are in use, or when budget rules out per-seat pricing. For an AI engineer, it also teaches skills that transfer to any similar tool: tracing, evaluation datasets and LLM-as-a-judge.
+
+I would not recommend it for classic ML without LLMs, where MLflow and standard monitoring are a better fit; for a team fully standardised on LangChain and LangGraph that prefers a managed product, where LangSmith is smoother; or for a small team that would self-host it without the capacity to operate four data services, which should start on Langfuse Cloud instead.
 
 ## References
 
-<!-- TODO: [Source title], [author or organization], [link], [access date] -->
+- Langfuse documentation, Langfuse, <https://langfuse.com/docs>, accessed December 5, 2026
+- Self-hosting Langfuse, Langfuse, <https://langfuse.com/self-hosting>, accessed December 5, 2026
+- LangChain and LangGraph integration, Langfuse, <https://langfuse.com/integrations/frameworks/langchain>, accessed December 5, 2026
+- Langfuse vs. LangSmith (vendor comparison), Langfuse, <https://langfuse.com/compare/langsmith>, accessed December 5, 2026
+- ClickHouse welcomes Langfuse, ClickHouse, <https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability>, accessed December 5, 2026
+- ClickHouse buys Langfuse as data platforms race to own the AI feedback loop, InfoWorld, <https://www.infoworld.com/article/4118621/clickhouse-buys-langfuse-as-data-platforms-race-to-own-the-ai-feedback-loop.html>, accessed December 5, 2026
+- Trace with LangChain, LangChain (LangSmith documentation), <https://docs.langchain.com/langsmith/trace-with-langchain>, accessed December 5, 2026
+- LangSmith pricing, LangChain, <https://www.langchain.com/pricing>, accessed December 5, 2026
+- OpenInference instrumentation, Arize AI, <https://github.com/Arize-ai/openinference>, accessed December 5, 2026
+- Agentic RAG knowledge assistant (Homework 4), the author, [agentic-rag-mlops](../agentic-rag-mlops/) in this repository: source of the code example, trace screenshot and evaluation results
 
 ## Disclosure
 
-<!-- TODO: AI assistance statement. -->
+I used Claude Code (Anthropic, Claude Opus 5.5) to help structure and draft the text, search for and summarise sources, adapt the code example from my Homework 4 project and crop the screenshot. The experiment numbers come from my own Homework 4 evaluation runs. I checked the report and take responsibility for its accuracy.
