@@ -161,4 +161,4 @@ I would not recommend it for classic ML without LLMs, where MLflow and standard 
 
 ## Disclosure
 
-I used Claude Code (Anthropic, Claude Opus 5.5) to help structure and draft the text, search for and summarise sources, adapt the code example from my Homework 4 project and crop the screenshot. The experiment numbers come from my own Homework 4 evaluation runs. I checked the report and take responsibility for its accuracy.
+I used Claude Code (Anthropic) to help structure the report, draft text, and find and summarise sources. I chose the topic, provided the Homework 4 project and results, reviewed and edited the text, and take responsibility for its accuracy.
