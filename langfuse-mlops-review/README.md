@@ -1,6 +1,5 @@
 # Langfuse: A Practical MLOps Review
 
-**Language:** English
 **Date:** December 5, 2026
 
 ## 1. Executive summary
