@@ -2,7 +2,7 @@
 
 ## 1. Executive summary
 
-Langfuse is an open-source (MIT-licensed) LLM engineering platform for observing, evaluating and improving applications built on large language models, such as chatbots, retrieval-augmented generation (RAG) systems and agents. It records each request as a trace of nested steps (retrieval, prompts, model calls, tool calls) with their inputs, outputs, latency, token usage and cost. On top of these traces it adds evaluations (LLM-as-a-judge, user feedback, human annotation), datasets for regression testing, and versioned prompt management. Teams can use the managed Langfuse Cloud or self-host it with Docker or Kubernetes. Its main value is making non-deterministic LLM behaviour visible and measurable, so teams can debug failures, control cost and ship changes with evidence. It suits AI engineers, ML and platform teams, and product teams running LLM features in production.
+Langfuse is an open-source (MIT-licensed) LLM engineering platform for observing, evaluating and improving applications built on large language models, such as chatbots, retrieval-augmented generation (RAG) systems and agents. It records each request as a trace of nested steps (retrieval, prompts, model calls, tool calls) with their inputs, outputs, latency, token usage and cost. On top of these traces it adds evaluations (LLM-as-a-judge, user feedback, human annotation), datasets for regression testing, and versioned prompt management. Teams can use the managed Langfuse Cloud or self-host it with Docker or Kubernetes [1, 2]. Its main value is making non-deterministic LLM behaviour visible and measurable, so teams can debug failures, control cost and ship changes with evidence. It suits AI engineers, ML and platform teams, and product teams running LLM features in production.
 
 ## 2. Problem and MLOps role
 
@@ -29,7 +29,7 @@ Langfuse does not train, orchestrate or serve models. It complements MLflow, Air
 
 ## 3. How it works in practice
 
-**Architecture.** The application sends data through the Langfuse SDK (Python or TypeScript, built on OpenTelemetry) or a ready-made integration for OpenAI, LangChain, LlamaIndex, CrewAI and others. The SDK batches it and sends it in the background to the Langfuse server, which stores it and serves the web UI and API. The server is available as Langfuse Cloud or self-hosted: web and worker containers with PostgreSQL, ClickHouse, Redis and S3-compatible storage.
+**Architecture.** The application sends data through the Langfuse SDK (Python or TypeScript, built on OpenTelemetry) or a ready-made integration for OpenAI, LangChain, LlamaIndex, CrewAI and others. The SDK batches it and sends it in the background to the Langfuse server, which stores it and serves the web UI and API. The server is available as Langfuse Cloud or self-hosted: web and worker containers with PostgreSQL, ClickHouse, Redis and S3-compatible storage [2].
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
 
 **Basic workflow:** (1) create a project and put its API keys in the app's environment; (2) turn on a framework integration and add observations for custom steps; (3) inspect traces in the UI; (4) build a dataset and score experiments on it; (5) manage prompts in Langfuse and monitor production on dashboards.
 
-**Code example,** simplified from my Homework 4 agentic RAG assistant (CrewAI, ChromaDB, OpenAI). Two OpenInference instrumentors capture agents, tools and OpenAI calls automatically; the code adds a root trace per question and a retrieval observation:
+**Code example,** simplified from my Homework 4 agentic RAG assistant (CrewAI, ChromaDB, OpenAI). Two OpenInference instrumentors [9] capture agents, tools and OpenAI calls automatically; the code adds a root trace per question and a retrieval observation:
 
 ```python
 import os
@@ -65,6 +65,7 @@ def answer(question: str, session_id: str):
         with langfuse.start_as_current_observation(
             name="rag-question", as_type="agent", input={"question": question}
         ) as root:
+            # in the real app this step runs inside the retriever agent's search tool
             with langfuse.start_as_current_observation(
                 name="retrieve", as_type="retriever", input={"query": question, "top_k": 6}
             ) as obs:
@@ -88,6 +89,7 @@ def answer(question: str, session_id: str):
 - **One place for the LLM lifecycle:** traces, scores, datasets and prompt versions are linked, so a bad score leads straight to its trace and prompt.
 - **Cost and latency per step:** shows exactly which agent or call is slow or expensive.
 - **Automation-friendly:** API and SDKs support CI experiments and trace export, as used for my Homework 4 evaluation report.
+- **Widely adopted:** ClickHouse acquired Langfuse in January 2026 and reports 20k+ GitHub stars and use at 19 of the Fortune 50 (vendor figures) [5, 6].
 
 **Limitations and trade-offs**
 
@@ -95,7 +97,7 @@ def answer(question: str, session_id: str):
 - **Instrumentation takes thought:** custom steps need code, and traces get noisy without naming conventions.
 - **It measures quality but does not define it:** evaluators must be checked against human judgement; LLM-as-a-judge adds cost and bias.
 - **Not a full operations monitor:** it does not replace Prometheus, Grafana or Datadog for infrastructure and alerting.
-- **Fast-moving:** SDK major versions have changed the API, and the roadmap now sits with ClickHouse.
+- **Fast-moving:** SDK major versions have changed the API, and the roadmap now depends on ClickHouse.
 
 **Prerequisites:** API keys for Langfuse Cloud, or Docker/Kubernetes skills to self-host, and a team agreement on what to trace and how to score quality.
 
@@ -103,7 +105,7 @@ def answer(question: str, session_id: str):
 
 ## 5. Practical example
 
-**Use case: choosing a configuration for an agentic RAG assistant.** In Homework 4 I built a knowledge assistant that answers questions from uploaded documents with citations. Every question became a Langfuse trace, and each evaluation run over an 8-question test set was grouped as one Langfuse session, so quality metrics from my evaluation script could be read next to the latency, tokens and cost that Langfuse recorded. I compared four configurations:
+**Use case: choosing a configuration for an agentic RAG assistant.** In Homework 4 [10] I built a knowledge assistant that answers questions from uploaded documents with citations. Every question became a Langfuse trace, and each evaluation run over an 8-question test set was grouped as one Langfuse session, so quality metrics from my evaluation script could be read next to the latency, tokens and cost that Langfuse recorded. I compared four configurations:
 
 | Run (8 questions) | Model | Top-k | Status accuracy | Citation correctness | Median latency | Cost per run |
 |---|---|---|---|---|---|---|
@@ -114,17 +116,17 @@ def answer(question: str, session_id: str):
 
 Retrieving six chunks instead of four with the small model gave the best citation correctness at about one twelfth of the cost of gpt-4.1, for about 0.1 s more latency, so I made `TOP_K=6` the default. The traces made such changes easy to inspect: for example, one multi-part question came back only `partial` with four chunks and fully answered with six, and its trace shows exactly which chunks the agents saw in each run. With only 8 questions the numbers are indicative, but the decision was based on evidence rather than guesswork.
 
-**Comparison with LangSmith.** LangSmith is the observability and evaluation platform made by the company behind LangChain, and Langfuse's closest competitor. Feature sets are now similar; the main differences are licence, hosting and framework focus:
+**Comparison with LangSmith.** LangSmith is the observability and evaluation platform made by the company behind LangChain, and one of Langfuse's main competitors. Feature sets are now similar; the main differences are licence, hosting and framework focus [4, 8]:
 
 | | Langfuse | LangSmith |
 |---|---|---|
 | Licence | Open source (MIT core) | Proprietary platform; open-source client SDKs |
-| Self-hosting | Free, with Docker Compose or Kubernetes | Enterprise plan only |
+| Self-hosting | Free, with Docker Compose or Kubernetes; a few enterprise features need a licence | Enterprise plan only |
 | Framework focus | Framework-agnostic (OpenTelemetry) | Deepest with LangChain and LangGraph; other code via SDK or OpenTelemetry |
 | Core features | Tracing, datasets, experiments, LLM-as-a-judge, annotation, prompt management, playground | Same core set, plus tight links to LangGraph development and deployment tools |
-| Pricing (cloud) | Free tier, then usage-based plans | Developer $0 (1 seat), Plus $39 per seat per month, Enterprise custom |
+| Pricing (cloud) | Free tier, then paid plans that scale with usage | Developer $0 (1 seat), Plus $39 per seat per month, Enterprise custom |
 
-**How each connects to a LangChain app.** LangSmith is built into LangChain, so tracing is switched on with environment variables and no code changes. Langfuse needs one callback handler passed to the chain or LangGraph graph:
+**How each connects to a LangChain app.** LangSmith is built into LangChain, so tracing is switched on with environment variables and no code changes. Langfuse needs one callback handler passed to the chain or LangGraph graph [3, 7]:
 
 ```bash
 # LangSmith: LangChain traces every run automatically
@@ -148,16 +150,16 @@ I would not recommend it for classic ML without LLMs, where MLflow and standard 
 
 ## References
 
-- Langfuse documentation, Langfuse, <https://langfuse.com/docs>, accessed December 5, 2026
-- Self-hosting Langfuse, Langfuse, <https://langfuse.com/self-hosting>, accessed December 5, 2026
-- LangChain and LangGraph integration, Langfuse, <https://langfuse.com/integrations/frameworks/langchain>, accessed December 5, 2026
-- Langfuse vs. LangSmith (vendor comparison), Langfuse, <https://langfuse.com/compare/langsmith>, accessed December 5, 2026
-- ClickHouse welcomes Langfuse, ClickHouse, <https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability>, accessed December 5, 2026
-- ClickHouse buys Langfuse as data platforms race to own the AI feedback loop, InfoWorld, <https://www.infoworld.com/article/4118621/clickhouse-buys-langfuse-as-data-platforms-race-to-own-the-ai-feedback-loop.html>, accessed December 5, 2026
-- Trace with LangChain, LangChain (LangSmith documentation), <https://docs.langchain.com/langsmith/trace-with-langchain>, accessed December 5, 2026
-- LangSmith pricing, LangChain, <https://www.langchain.com/pricing>, accessed December 5, 2026
-- OpenInference instrumentation, Arize AI, <https://github.com/Arize-ai/openinference>, accessed December 5, 2026
-- Agentic RAG knowledge assistant (Homework 4), the author, [agentic-rag-mlops](../agentic-rag-mlops/) in this repository: source of the code example, trace screenshot and evaluation results
+1. Langfuse documentation, Langfuse, <https://langfuse.com/docs>, accessed December 5, 2026
+2. Self-hosting Langfuse, Langfuse, <https://langfuse.com/self-hosting>, accessed December 5, 2026
+3. LangChain and LangGraph integration, Langfuse, <https://langfuse.com/integrations/frameworks/langchain>, accessed December 5, 2026
+4. Langfuse vs. LangSmith (vendor comparison), Langfuse, <https://langfuse.com/compare/langsmith>, accessed December 5, 2026
+5. ClickHouse welcomes Langfuse, ClickHouse, <https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability>, accessed December 5, 2026
+6. ClickHouse buys Langfuse as data platforms race to own the AI feedback loop, InfoWorld, <https://www.infoworld.com/article/4118621/clickhouse-buys-langfuse-as-data-platforms-race-to-own-the-ai-feedback-loop.html>, accessed December 5, 2026
+7. Trace with LangChain, LangChain (LangSmith documentation), <https://docs.langchain.com/langsmith/trace-with-langchain>, accessed December 5, 2026
+8. LangSmith pricing, LangChain, <https://www.langchain.com/pricing>, accessed December 5, 2026
+9. OpenInference instrumentation, Arize AI, <https://github.com/Arize-ai/openinference>, accessed December 5, 2026
+10. Agentic RAG knowledge assistant (Homework 4), the author, [agentic-rag-mlops](../agentic-rag-mlops/) in this repository: source of the code example, trace screenshot and evaluation results
 
 ## Disclosure
 
