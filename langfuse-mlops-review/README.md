@@ -98,7 +98,30 @@ def answer(question: str, session_id: str):
 
 ## 4. Strengths and limitations
 
-<!-- TODO: advantages, trade-offs, prerequisites, operational risks. -->
+**Strengths**
+
+- **Open source and self-hostable.** The core is MIT-licensed, so a team can keep all prompts and outputs on its own infrastructure and avoid vendor lock-in. Langfuse Cloud is there for teams that do not want to run it.
+- **Framework-agnostic.** Because the SDK is built on OpenTelemetry, Langfuse works with LangChain, LlamaIndex, CrewAI, the OpenAI SDK and plain Python code alike. A team can change framework without changing its observability tool.
+- **One place for the LLM lifecycle.** Traces, evaluation scores, datasets and prompt versions are linked together, so a bad score leads straight to the trace and the prompt version that caused it.
+- **Cost and latency per step.** Token usage and cost are calculated for each model call, which shows exactly which agent or step is slow or expensive.
+- **Automation-friendly.** The public API and SDKs let teams run dataset experiments in CI and export traces, as I did for the Homework 4 evaluation report.
+
+**Limitations and trade-offs**
+
+- **Self-hosting is real infrastructure work.** A production deployment needs PostgreSQL, ClickHouse, Redis and object storage, plus upgrades, backups and scaling.
+- **Instrumentation takes thought.** Integrations capture a lot automatically, but custom steps (retrieval, guardrails) need code, and traces get noisy without naming conventions.
+- **It measures quality but does not define it.** Evaluators must be designed and checked against human judgement, and LLM-as-a-judge adds cost and its own biases.
+- **Not a full operations monitor.** It does not replace infrastructure monitoring and alerting tools such as Prometheus, Grafana or Datadog.
+- **A fast-moving product.** SDK major versions have changed the API (the v3 SDK was rewritten on OpenTelemetry), and the roadmap now sits with ClickHouse after the January 2026 acquisition.
+
+**Prerequisites:** API keys and network access to Langfuse Cloud, or Docker or Kubernetes skills to self-host; and a team agreement on what to trace, which metadata to attach (user, session, release) and how to score quality.
+
+**Operational risks**
+
+- **Sensitive data in traces.** Prompts and outputs can contain personal data or secrets. Teams should mask sensitive fields, choose the data region (EU or US cloud) or self-host, and set retention rules.
+- **Lost data in short-lived processes.** The SDK sends data in the background, so scripts and serverless functions must call `flush()` before exiting.
+- **Observability must never break the app.** In Homework 4, the app falls back to a no-op tracer when Langfuse keys are missing or rejected, so users still get answers.
+- **Volume and cost.** Cloud pricing grows with the number of traced events; high-traffic systems may need sampling.
 
 ## 5. Practical example
 
