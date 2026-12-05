@@ -6,30 +6,30 @@ Langfuse is an open-source (MIT-licensed) LLM engineering platform for observing
 
 ## 2. Problem and MLOps role
 
-Classic software and classic ML have mature tooling: unit tests, a single accuracy metric, and monitoring dashboards. LLM applications break several of these assumptions:
+Classic software and ML have mature tooling: unit tests, an accuracy metric, monitoring dashboards. LLM applications break these assumptions:
 
-- **Non-deterministic, open-ended output.** The same input can produce different answers, and quality is judged on free text rather than a single correct label.
-- **Many steps behind one answer.** A RAG or agent request can pass through query rewriting, retrieval, several model calls, tool calls and guardrails. When the final answer is wrong, it is not obvious which step failed.
-- **Hidden cost and latency.** Every model call costs tokens and adds delay, and these add up quickly in multi-step agents.
-- **Prompts are code without version control.** Prompts change behaviour as much as code does, but they often live as strings scattered across the codebase.
-- **Silent drift.** Behaviour can change when the provider updates a model, the document collection changes, or users start asking new kinds of questions.
+- **Open-ended, non-deterministic output:** the same input can give different answers, judged on free text rather than a label.
+- **Many steps behind one answer:** retrieval, several model calls, tools and guardrails; when the answer is wrong, the failing step is not obvious.
+- **Hidden cost and latency:** every model call costs tokens and time, which add up quickly in agents.
+- **Unversioned prompts:** prompts change behaviour as much as code, but often live as scattered strings.
+- **Silent drift:** behaviour changes when the provider updates a model, the documents change, or users ask new kinds of questions.
 
-Standard logging and application monitoring tools see HTTP requests and errors, but not the prompt, the retrieved context, or whether the answer was correct. Langfuse fills this gap as an observability and evaluation layer built specifically for LLM applications. It runs alongside the application: the SDK sends data in the background, so it does not sit in the path of model calls.
+Standard logging sees requests and errors, but not the prompt, the retrieved context or whether the answer was correct. Langfuse fills this gap as an observability and evaluation layer for LLM applications. It runs alongside the application and sends data in the background, outside the path of model calls.
 
 | Lifecycle stage | How Langfuse supports it |
 |---|---|
-| Development and experimentation | Traces of every run while building; a playground to try prompts and models; side-by-side comparison of prompt versions |
-| Evaluation | Datasets of test inputs with expected outputs; experiment runs over a dataset; scores from LLM-as-a-judge, custom code or human annotation queues |
-| Deployment | Versioned prompts with labels such as `production` and `staging`, fetched at runtime, so a prompt can be changed or rolled back without redeploying code |
-| Monitoring | Production traces and dashboards for cost, latency, token usage and quality scores, filterable by user, session, model or release |
-| Feedback and improvement | User feedback attached to traces; failing production traces added to datasets so they become regression tests |
-| Governance | An audit trail of each answer (input, retrieved context, model, output); self-hosting keeps data on the team's own infrastructure; masking of sensitive data; access control |
+| Development and experimentation | Traces of every run; a playground to try prompts and models |
+| Evaluation | Datasets of test inputs and expected outputs; experiments scored by LLM-as-a-judge, code or human annotation |
+| Deployment | Versioned prompts with labels such as `production`, fetched at runtime, so a prompt can be changed or rolled back without redeploying |
+| Monitoring | Dashboards for cost, latency, tokens and quality scores, by user, session, model or release |
+| Feedback and improvement | User feedback on traces; failing production traces added to datasets as regression tests |
+| Governance | An audit trail of each answer; self-hosting for data control; masking of sensitive data; access control |
 
-Langfuse does not train models, run data pipelines or serve models. It complements tools such as MLflow (experiment tracking and model registry), Airflow (orchestration) and the team's serving stack, and covers the LLM-specific part of the lifecycle that those tools were not designed for.
+Langfuse does not train, orchestrate or serve models. It complements MLflow, Airflow and the serving stack by covering the LLM-specific part of the lifecycle.
 
 ## 3. How it works in practice
 
-**Architecture.** An application sends trace data through the Langfuse SDK (Python or JavaScript/TypeScript, built on OpenTelemetry) or through a ready-made integration for frameworks such as OpenAI, LangChain, LlamaIndex or CrewAI. The SDK batches the data and sends it in the background to the Langfuse server, which stores it and serves the web UI and an API. Teams use Langfuse Cloud or self-host the same open-source server; a self-hosted deployment runs a web container and a worker container with PostgreSQL, ClickHouse, Redis and S3-compatible object storage.
+**Architecture.** The application sends data through the Langfuse SDK (Python or TypeScript, built on OpenTelemetry) or a ready-made integration for OpenAI, LangChain, LlamaIndex, CrewAI and others. The SDK batches it and sends it in the background to the Langfuse server, which stores it and serves the web UI and API. The server is available as Langfuse Cloud or self-hosted: web and worker containers with PostgreSQL, ClickHouse, Redis and S3-compatible storage.
 
 ```mermaid
 flowchart LR
@@ -50,17 +50,11 @@ flowchart LR
     eval -- "scores" --> store
 ```
 
-**Data model.** A *trace* is one request, such as one user question. It contains nested *observations*: spans for steps, *generations* for model calls (with model name, tokens and cost), and specialised types such as agent, tool, retriever, embedding and guardrail. Traces can be grouped into *sessions* (one conversation or one evaluation run), and *scores* attach quality judgements to a trace or observation.
+**Data model.** A *trace* is one request. It contains nested *observations*: spans for steps, *generations* for model calls (model, tokens, cost), and types such as agent, tool, retriever and guardrail. *Sessions* group traces (a conversation or an evaluation run), and *scores* attach quality judgements.
 
-**Basic workflow.**
+**Basic workflow:** (1) create a project and put its API keys in the app's environment; (2) turn on a framework integration and add observations for custom steps; (3) inspect traces in the UI; (4) build a dataset and score experiments on it; (5) manage prompts in Langfuse and monitor production on dashboards.
 
-1. Create a project in Langfuse and copy its public and secret API keys into the application's environment.
-2. Instrument the application: turn on a framework integration and add custom observations for the steps it does not see.
-3. Run the application and open traces in the UI to inspect inputs, outputs, latency, tokens and cost of each step.
-4. Build a dataset of test questions and run experiments on it; score the results with LLM-as-a-judge, code checks or human review.
-5. Move prompts into Langfuse prompt management, and monitor production quality, cost and latency on dashboards.
-
-**Code example.** The following is simplified from my Homework 4 project, an agentic RAG assistant built with CrewAI, ChromaDB and OpenAI. Two OpenInference instrumentors capture every agent, tool and OpenAI call automatically, and the code adds a root trace for each question and a custom observation for the retrieval step:
+**Code example,** simplified from my Homework 4 agentic RAG assistant (CrewAI, ChromaDB, OpenAI). Two OpenInference instrumentors capture agents, tools and OpenAI calls automatically; the code adds a root trace per question and a retrieval observation:
 
 ```python
 import os
@@ -72,8 +66,7 @@ langfuse = Langfuse(
     public_key=os.environ["LANGFUSE_PUBLIC_KEY"],
     secret_key=os.environ["LANGFUSE_SECRET_KEY"],
     base_url="https://us.cloud.langfuse.com",
-    release="0.1.0",
-)
+    release="0.1.0")
 CrewAIInstrumentor().instrument()   # agents, tasks and tools as spans
 OpenAIInstrumentor().instrument()   # model calls as generations, with tokens and cost
 
@@ -92,7 +85,7 @@ def answer(question: str, session_id: str):
     langfuse.flush()  # send buffered data before a short-lived process exits
 ```
 
-**Result in the UI.** The screenshot below shows one real trace from that project. The left panel is the trace tree: the root `rag-question`, the CrewAI crew, the Knowledge Retriever agent with its `search_knowledge_base` tool, the `retrieve` step and its embedding call, the Answer Writer and Verifier agent, and the `citation-guardrail` check. The right panel shows the selected `gpt-4o-mini` generation: 2.51 s, about 2k tokens, $0.000265, and the exact prompt the agent received. The whole request took 4.85 s and about 3k tokens.
+**Result in the UI.** One real trace from that project: on the left, the tree of crew, agents, tool, `retrieve` step, embedding and `citation-guardrail`; on the right, the selected `gpt-4o-mini` generation (2.51 s, about 2k tokens, $0.000265) with the exact prompt. The whole request took 4.85 s and about 3k tokens.
 
 ![A Langfuse trace of one question in the Homework 4 agentic RAG assistant](images/langfuse-trace.png)
 
@@ -100,28 +93,23 @@ def answer(question: str, session_id: str):
 
 **Strengths**
 
-- **Open source and self-hostable.** The core is MIT-licensed, so a team can keep all prompts and outputs on its own infrastructure and avoid vendor lock-in. Langfuse Cloud is there for teams that do not want to run it.
-- **Framework-agnostic.** Because the SDK is built on OpenTelemetry, Langfuse works with LangChain, LlamaIndex, CrewAI, the OpenAI SDK and plain Python code alike. A team can change framework without changing its observability tool.
-- **One place for the LLM lifecycle.** Traces, evaluation scores, datasets and prompt versions are linked together, so a bad score leads straight to the trace and the prompt version that caused it.
-- **Cost and latency per step.** Token usage and cost are calculated for each model call, which shows exactly which agent or step is slow or expensive.
-- **Automation-friendly.** The public API and SDKs let teams run dataset experiments in CI and export traces, as I did for the Homework 4 evaluation report.
+- **Open source and self-hostable:** MIT-licensed core, so data can stay on the team's infrastructure without lock-in.
+- **Framework-agnostic:** built on OpenTelemetry, it works with LangChain, LlamaIndex, CrewAI or plain code; changing framework does not mean changing tools.
+- **One place for the LLM lifecycle:** traces, scores, datasets and prompt versions are linked, so a bad score leads straight to its trace and prompt.
+- **Cost and latency per step:** shows exactly which agent or call is slow or expensive.
+- **Automation-friendly:** API and SDKs support CI experiments and trace export, as used for my Homework 4 evaluation report.
 
 **Limitations and trade-offs**
 
-- **Self-hosting is real infrastructure work.** A production deployment needs PostgreSQL, ClickHouse, Redis and object storage, plus upgrades, backups and scaling.
-- **Instrumentation takes thought.** Integrations capture a lot automatically, but custom steps (retrieval, guardrails) need code, and traces get noisy without naming conventions.
-- **It measures quality but does not define it.** Evaluators must be designed and checked against human judgement, and LLM-as-a-judge adds cost and its own biases.
-- **Not a full operations monitor.** It does not replace infrastructure monitoring and alerting tools such as Prometheus, Grafana or Datadog.
-- **A fast-moving product.** SDK major versions have changed the API (the v3 SDK was rewritten on OpenTelemetry), and the roadmap now sits with ClickHouse after the January 2026 acquisition.
+- **Self-hosting is real infrastructure work:** four data services to run, upgrade, back up and scale.
+- **Instrumentation takes thought:** custom steps need code, and traces get noisy without naming conventions.
+- **It measures quality but does not define it:** evaluators must be checked against human judgement; LLM-as-a-judge adds cost and bias.
+- **Not a full operations monitor:** it does not replace Prometheus, Grafana or Datadog for infrastructure and alerting.
+- **Fast-moving:** SDK major versions have changed the API, and the roadmap now sits with ClickHouse.
 
-**Prerequisites:** API keys and network access to Langfuse Cloud, or Docker or Kubernetes skills to self-host; and a team agreement on what to trace, which metadata to attach (user, session, release) and how to score quality.
+**Prerequisites:** API keys for Langfuse Cloud, or Docker/Kubernetes skills to self-host, and a team agreement on what to trace and how to score quality.
 
-**Operational risks**
-
-- **Sensitive data in traces.** Prompts and outputs can contain personal data or secrets. Teams should mask sensitive fields, choose the data region (EU or US cloud) or self-host, and set retention rules.
-- **Lost data in short-lived processes.** The SDK sends data in the background, so scripts and serverless functions must call `flush()` before exiting.
-- **Observability must never break the app.** In Homework 4, the app falls back to a no-op tracer when Langfuse keys are missing or rejected, so users still get answers.
-- **Volume and cost.** Cloud pricing grows with the number of traced events; high-traffic systems may need sampling.
+**Operational risks:** prompts and outputs may contain personal data or secrets (mask fields, pick the EU or US region or self-host, set retention); short-lived scripts lose data unless they call `flush()`; tracing failures must not break the app (in Homework 4 the app falls back to a no-op tracer); and cloud cost grows with traffic, so busy systems may need sampling.
 
 ## 5. Practical example
 
