@@ -150,15 +150,15 @@ I would not recommend it for classic ML without LLMs, where MLflow and standard 
 
 ## References
 
-1. Langfuse documentation, Langfuse, <https://langfuse.com/docs>, accessed December 5, 2026
-2. Self-hosting Langfuse, Langfuse, <https://langfuse.com/self-hosting>, accessed December 5, 2026
-3. LangChain and LangGraph integration, Langfuse, <https://langfuse.com/integrations/frameworks/langchain>, accessed December 5, 2026
-4. Langfuse vs. LangSmith (vendor comparison), Langfuse, <https://langfuse.com/compare/langsmith>, accessed December 5, 2026
-5. ClickHouse welcomes Langfuse, ClickHouse, <https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability>, accessed December 5, 2026
-6. ClickHouse buys Langfuse as data platforms race to own the AI feedback loop, InfoWorld, <https://www.infoworld.com/article/4118621/clickhouse-buys-langfuse-as-data-platforms-race-to-own-the-ai-feedback-loop.html>, accessed December 5, 2026
-7. Trace with LangChain, LangChain (LangSmith documentation), <https://docs.langchain.com/langsmith/trace-with-langchain>, accessed December 5, 2026
-8. LangSmith pricing, LangChain, <https://www.langchain.com/pricing>, accessed December 5, 2026
-9. OpenInference instrumentation, Arize AI, <https://github.com/Arize-ai/openinference>, accessed December 5, 2026
+1. Langfuse documentation, Langfuse, <https://langfuse.com/docs>
+2. Self-hosting Langfuse, Langfuse, <https://langfuse.com/self-hosting>
+3. LangChain and LangGraph integration, Langfuse, <https://langfuse.com/integrations/frameworks/langchain>
+4. Langfuse vs. LangSmith (vendor comparison), Langfuse, <https://langfuse.com/compare/langsmith>
+5. ClickHouse welcomes Langfuse, ClickHouse, <https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability>
+6. ClickHouse buys Langfuse as data platforms race to own the AI feedback loop, InfoWorld, <https://www.infoworld.com/article/4118621/clickhouse-buys-langfuse-as-data-platforms-race-to-own-the-ai-feedback-loop.html>
+7. Trace with LangChain, LangChain (LangSmith documentation), <https://docs.langchain.com/langsmith/trace-with-langchain>
+8. LangSmith pricing, LangChain, <https://www.langchain.com/pricing>
+9. OpenInference instrumentation, Arize AI, <https://github.com/Arize-ai/openinference>
 10. Agentic RAG knowledge assistant (Homework 4), the author, [agentic-rag-mlops](../agentic-rag-mlops/) in this repository: source of the code example, trace screenshot and evaluation results
 
 ## Disclosure
