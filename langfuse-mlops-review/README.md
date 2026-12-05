@@ -29,7 +29,72 @@ Langfuse does not train models, run data pipelines or serve models. It complemen
 
 ## 3. How it works in practice
 
-<!-- TODO: basic workflow, architecture diagram, code snippet, trace screenshot. -->
+**Architecture.** An application sends trace data through the Langfuse SDK (Python or JavaScript/TypeScript, built on OpenTelemetry) or through a ready-made integration for frameworks such as OpenAI, LangChain, LlamaIndex or CrewAI. The SDK batches the data and sends it in the background to the Langfuse server, which stores it and serves the web UI and an API. Teams use Langfuse Cloud or self-host the same open-source server; a self-hosted deployment runs a web container and a worker container with PostgreSQL, ClickHouse, Redis and S3-compatible object storage.
+
+```mermaid
+flowchart LR
+    subgraph App["LLM application"]
+        code["App code: RAG, agents, tools"]
+        sdk["Langfuse SDK and integrations"]
+        code --> sdk
+    end
+    subgraph LF["Langfuse server: Cloud or self-hosted"]
+        api["Ingestion API"]
+        store[("PostgreSQL, ClickHouse, object storage")]
+        ui["Web UI and public API"]
+        api --> store --> ui
+    end
+    sdk -- "traces, async" --> api
+    ui -- "versioned prompts" --> code
+    ui --> eval["Evaluations: LLM-as-a-judge, annotation, user feedback"]
+    eval -- "scores" --> store
+```
+
+**Data model.** A *trace* is one request, such as one user question. It contains nested *observations*: spans for steps, *generations* for model calls (with model name, tokens and cost), and specialised types such as agent, tool, retriever, embedding and guardrail. Traces can be grouped into *sessions* (one conversation or one evaluation run), and *scores* attach quality judgements to a trace or observation.
+
+**Basic workflow.**
+
+1. Create a project in Langfuse and copy its public and secret API keys into the application's environment.
+2. Instrument the application: turn on a framework integration and add custom observations for the steps it does not see.
+3. Run the application and open traces in the UI to inspect inputs, outputs, latency, tokens and cost of each step.
+4. Build a dataset of test questions and run experiments on it; score the results with LLM-as-a-judge, code checks or human review.
+5. Move prompts into Langfuse prompt management, and monitor production quality, cost and latency on dashboards.
+
+**Code example.** The following is simplified from my Homework 4 project, an agentic RAG assistant built with CrewAI, ChromaDB and OpenAI. Two OpenInference instrumentors capture every agent, tool and OpenAI call automatically, and the code adds a root trace for each question and a custom observation for the retrieval step:
+
+```python
+import os
+from langfuse import Langfuse, propagate_attributes
+from openinference.instrumentation.crewai import CrewAIInstrumentor
+from openinference.instrumentation.openai import OpenAIInstrumentor
+
+langfuse = Langfuse(
+    public_key=os.environ["LANGFUSE_PUBLIC_KEY"],
+    secret_key=os.environ["LANGFUSE_SECRET_KEY"],
+    base_url="https://us.cloud.langfuse.com",
+    release="0.1.0",
+)
+CrewAIInstrumentor().instrument()   # agents, tasks and tools as spans
+OpenAIInstrumentor().instrument()   # model calls as generations, with tokens and cost
+
+def answer(question: str, session_id: str):
+    with propagate_attributes(session_id=session_id, trace_name="rag-question", tags=["agentic-rag"]):
+        with langfuse.start_as_current_observation(
+            name="rag-question", as_type="agent", input={"question": question}
+        ) as root:
+            with langfuse.start_as_current_observation(
+                name="retrieve", as_type="retriever", input={"query": question, "top_k": 6}
+            ) as obs:
+                chunks = knowledge_base.query(question, top_k=6)
+                obs.update(output=[c.summary() for c in chunks])
+            result = crew.kickoff(inputs={"question": question})
+            root.update(output=result.pydantic)
+    langfuse.flush()  # send buffered data before a short-lived process exits
+```
+
+**Result in the UI.** The screenshot below shows one real trace from that project. The left panel is the trace tree: the root `rag-question`, the CrewAI crew, the Knowledge Retriever agent with its `search_knowledge_base` tool, the `retrieve` step and its embedding call, the Answer Writer and Verifier agent, and the `citation-guardrail` check. The right panel shows the selected `gpt-4o-mini` generation: 2.51 s, about 2k tokens, $0.000265, and the exact prompt the agent received. The whole request took 4.85 s and about 3k tokens.
+
+![A Langfuse trace of one question in the Homework 4 agentic RAG assistant](images/langfuse-trace.png)
 
 ## 4. Strengths and limitations
 
