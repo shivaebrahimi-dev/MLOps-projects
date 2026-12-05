@@ -1,13 +1,18 @@
 # Langfuse: A Practical MLOps Review
 
-**Author:** [Name]
 **Language:** English
 **Date:** December 5, 2026
-**Email Address:** [Email]
 
 ## 1. Executive summary
 
-<!-- TODO: 50–150 words: what Langfuse is, its main value, who uses it. -->
+Langfuse is an open-source (MIT-licensed) LLM engineering platform for observing, evaluating and improving
+applications built on large language models, such as chatbots, retrieval-augmented generation (RAG) systems and
+agents. It records each request as a trace of nested steps (retrieval, prompts, model calls, tool calls) with their
+inputs, outputs, latency, token usage and cost. On top of these traces it adds evaluations (LLM-as-a-judge, user
+feedback, human annotation), datasets for regression testing, and versioned prompt management. Teams can use the
+managed Langfuse Cloud or self-host it with Docker or Kubernetes. Its main value is making non-deterministic LLM
+behaviour visible and measurable, so teams can debug failures, control cost and ship changes with evidence. It suits
+AI engineers, ML and platform teams, and product teams running LLM features in production.
 
 ## 2. Problem and MLOps role
 
